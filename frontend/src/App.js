@@ -28,6 +28,14 @@ function App() {
   const [showNeutral, setShowNeutral] = useState(true);
   const [realtimeEnabled, setRealtimeEnabled] = useState(true);
   
+  // Timeline controls
+  const [timelineMode, setTimelineMode] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [maxTime, setMaxTime] = useState(0);
+  const [timelinePosts, setTimelinePosts] = useState([]);
+  
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
   const wsRef = useRef(null);
