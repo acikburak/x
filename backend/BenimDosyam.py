@@ -173,7 +173,7 @@ class PostSimulator:
         """Post verisini API'ye gönder"""
         try:
             async with aiohttp.ClientSession() as session:
-                # Remove sentiment from post data (it's not part of the API model)
+                # Add sentiment from post data (it's not part of the API model)
                 api_post_data = {k: v for k, v in post_data.items() if k != "sentiment"}
                 
                 async with session.post(f"{API_BASE_URL}/posts", json=api_post_data) as response:
