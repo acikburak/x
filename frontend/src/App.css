@@ -398,13 +398,31 @@ body {
 
 .post-item {
   padding: 1rem;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid rgba(0, 255, 255, 0.2);
   transition: all 0.3s ease;
-  animation: slideInRight 0.5s ease-out;
+  animation: cyber-slide-in 0.8s ease-out;
+  position: relative;
+  overflow: hidden;
+}
+
+.post-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+  transition: left 0.5s;
 }
 
 .post-item:hover {
-  background: rgba(51, 65, 85, 0.3);
+  background: rgba(0, 255, 255, 0.05);
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+}
+
+.post-item:hover::before {
+  left: 100%;
 }
 
 .post-item:last-child {
