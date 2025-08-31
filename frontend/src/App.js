@@ -1,52 +1,456 @@
-import { useEffect } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
 import axios from "axios";
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Button } from "./components/ui/button";
+import { Badge } from "./components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { ScrollArea } from "./components/ui/scroll-area";
+import { Separator } from "./components/ui/separator";
+import { Switch } from "./components/ui/switch";
+import { Label } from "./components/ui/label";
+import { Globe, MapPin, TrendingUp, Users, Hash, MessageSquare, BarChart3, Activity } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+const WS_URL = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
 
-const Home = () => {
-  const helloWorldApi = async () => {
+function App() {
+  const [posts, setPosts] = useState([]);
+  const [countries, setCountries] = useState([]);  
+  const [hashtags, setHashtags] = useState([]);
+  const [sentimentAnalysis, setSentimentAnalysis] = useState([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const [showPositive, setShowPositive] = useState(true);
+  const [showNegative, setShowNegative] = useState(true);
+  const [showNeutral, setShowNeutral] = useState(true);
+  const [realtimeEnabled, setRealtimeEnabled] = useState(true);
+  
+  const mapRef = useRef(null);
+  const mapInstance = useRef(null);
+  const wsRef = useRef(null);
+  const markersRef = useRef({});
+
+  // Initialize map
+  useEffect(() => {
+    if (mapRef.current && !mapInstance.current) {
+      mapInstance.current = L.map(mapRef.current, {
+        center: [20, 0],
+        zoom: 2,
+        zoomControl: true,
+        scrollWheelZoom: true
+      });
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 18
+      }).addTo(mapInstance.current);
+
+      // Fix default marker icons
+      delete L.Icon.Default.prototype._getIconUrl;
+      L.Icon.Default.mergeOptions({
+        iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+        iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+      });
+    }
+
+    return () => {
+      if (mapInstance.current) {
+        mapInstance.current.remove();
+        mapInstance.current = null;
+      }
+    };
+  }, []);
+
+  // WebSocket connection
+  useEffect(() => {
+    if (realtimeEnabled) {
+      connectWebSocket();
+    } else {
+      disconnectWebSocket();
+    }
+
+    return () => {
+      disconnectWebSocket();
+    };
+  }, [realtimeEnabled]);
+
+  const connectWebSocket = () => {
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      wsRef.current = new WebSocket(`${WS_URL}/ws`);
+      
+      wsRef.current.onopen = () => {
+        setIsConnected(true);
+        console.log('WebSocket connected');
+      };
+
+      wsRef.current.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'new_post') {
+            handleNewPost(data);
+          }
+        } catch (error) {
+          console.error('Error parsing WebSocket message:', error);
+        }
+      };
+
+      wsRef.current.onclose = () => {
+        setIsConnected(false);
+        console.log('WebSocket disconnected');
+        // Reconnect after 3 seconds
+        setTimeout(() => {
+          if (realtimeEnabled) {
+            connectWebSocket();
+          }
+        }, 3000);
+      };
+
+      wsRef.current.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+    } catch (error) {
+      console.error('Error connecting to WebSocket:', error);
     }
   };
 
+  const disconnectWebSocket = () => {
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+      setIsConnected(false);
+    }
+  };
+
+  const handleNewPost = (data) => {
+    const { post, country, hashtag } = data;
+    
+    // Add post to state
+    setPosts(prevPosts => [post, ...prevPosts.slice(0, 99)]); // Keep only latest 100 posts
+    
+    // Add animated marker to map
+    if (mapInstance.current && country) {
+      addAnimatedMarker(post, country, hashtag);
+    }
+  };
+
+  const addAnimatedMarker = (post, country, hashtag) => {
+    if (!mapInstance.current) return;
+
+    const { latitude, longitude } = country;
+    
+    // Create custom icon based on sentiment (if available)
+    const iconColor = getSentimentColor(post.sentiment || 'neutral');
+    
+    const customIcon = L.divIcon({
+      className: 'custom-marker',
+      html: `
+        <div class="marker-container animate-bounce">
+          <div class="marker-pin ${iconColor}">
+            <div class="marker-pulse"></div>
+          </div>
+          <div class="marker-content">
+            <div class="username">@${post.username}</div>
+            <div class="hashtag">${hashtag?.hashtag || ''}</div>
+          </div>
+        </div>
+      `,
+      iconSize: [40, 40],
+      iconAnchor: [20, 40]
+    });
+
+    const marker = L.marker([latitude, longitude], { icon: customIcon })
+      .addTo(mapInstance.current);
+
+    // Popup with post details
+    const popupContent = `
+      <div class="post-popup">
+        <div class="post-header">
+          <strong>@${post.username}</strong>
+          <span class="post-time">${new Date(post.date).toLocaleTimeString()}</span>
+        </div>
+        <div class="post-content">${post.post_content}</div>
+        <div class="post-meta">
+          <span class="country">${country.country_name}</span>
+          <span class="hashtag">${hashtag?.hashtag || ''}</span>
+        </div>
+      </div>
+    `;
+    
+    marker.bindPopup(popupContent);
+
+    // Store marker reference
+    markersRef.current[post.id] = marker;
+
+    // Remove marker after 30 seconds to prevent map clutter
+    setTimeout(() => {
+      if (markersRef.current[post.id]) {
+        mapInstance.current.removeLayer(markersRef.current[post.id]);
+        delete markersRef.current[post.id];
+      }
+    }, 30000);
+  };
+
+  const getSentimentColor = (sentiment) => {
+    switch (sentiment) {
+      case 'Positive': return 'sentiment-positive';
+      case 'Negative': return 'sentiment-negative';
+      default: return 'sentiment-neutral';
+    }
+  };
+
+  // Load initial data
   useEffect(() => {
-    helloWorldApi();
+    loadInitialData();
   }, []);
 
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+  const loadInitialData = async () => {
+    try {
+      // Initialize sample data first
+      await axios.post(`${API}/initialize-data`);
+      
+      // Load all data
+      const [postsRes, countriesRes, hashtagsRes, sentimentRes] = await Promise.all([
+        axios.get(`${API}/posts?limit=50`),
+        axios.get(`${API}/countries`),
+        axios.get(`${API}/hashtags`),
+        axios.get(`${API}/sentiment-analysis`)
+      ]);
 
-function App() {
+      setPosts(postsRes.data);
+      setCountries(countriesRes.data);
+      setHashtags(hashtagsRes.data);
+      setSentimentAnalysis(sentimentRes.data);
+
+    } catch (error) {
+      console.error('Error loading initial data:', error);
+    }
+  };
+
+  const getSentimentStats = () => {
+    const stats = sentimentAnalysis.reduce((acc, item) => {
+      acc[item.result] = (acc[item.result] || 0) + 1;
+      return acc;
+    }, {});
+    
+    return {
+      positive: stats.Positive || 0,
+      negative: stats.Negative || 0,
+      neutral: stats.Neutral || 0
+    };
+  };
+
+  const getCountryPostCounts = () => {
+    return posts.reduce((acc, post) => {
+      const country = countries.find(c => c.id === post.country_id);
+      if (country) {
+        acc[country.country_name] = (acc[country.country_name] || 0) + 1;
+      }
+      return acc;
+    }, {});
+  };
+
+  const sentimentStats = getSentimentStats();
+  const countryStats = getCountryPostCounts();
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="app-container">
+      {/* Header */}
+      <div className="app-header">
+        <div className="header-content">
+          <div className="header-title">
+            <Globe className="header-icon" />
+            <h1>Global Post & Sentiment Analysis</h1>
+          </div>
+          <div className="header-controls">
+            <div className="connection-status">
+              <div className={`status-indicator ${isConnected ? 'connected' : 'disconnected'}`}></div>
+              <span>{isConnected ? 'Bağlı' : 'Bağlantı Kesildi'}</span>
+            </div>
+            <div className="realtime-toggle">
+              <Switch
+                id="realtime"
+                checked={realtimeEnabled}
+                onCheckedChange={setRealtimeEnabled}
+              />
+              <Label htmlFor="realtime">Gerçek Zamanlı</Label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="main-content">
+        {/* Left Sidebar - Controls */}
+        <div className="sidebar-left">
+          <Card className="control-panel">
+            <CardHeader>
+              <CardTitle className="panel-title">
+                <Activity className="panel-icon" />
+                Kontrol Paneli
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="filter-section">
+                <h3 className="filter-title">Duygu Filtreleri</h3>
+                <div className="filter-group">
+                  <div className="filter-item">
+                    <Switch
+                      id="positive"
+                      checked={showPositive}
+                      onCheckedChange={setShowPositive}
+                    />
+                    <Label htmlFor="positive" className="sentiment-positive">Pozitif ({sentimentStats.positive})</Label>
+                  </div>
+                  <div className="filter-item">
+                    <Switch
+                      id="negative"
+                      checked={showNegative}
+                      onCheckedChange={setShowNegative}
+                    />
+                    <Label htmlFor="negative" className="sentiment-negative">Negatif ({sentimentStats.negative})</Label>
+                  </div>
+                  <div className="filter-item">
+                    <Switch
+                      id="neutral"
+                      checked={showNeutral}
+                      onCheckedChange={setShowNeutral}
+                    />
+                    <Label htmlFor="neutral" className="sentiment-neutral">Nötr ({sentimentStats.neutral})</Label>
+                  </div>
+                </div>
+              </div>
+
+              <Separator className="my-4" />
+
+              <div className="stats-section">
+                <h3 className="stats-title">
+                  <BarChart3 className="stats-icon" />
+                  İstatistikler
+                </h3>
+                <div className="stats-grid">
+                  <div className="stat-item">
+                    <MessageSquare className="stat-icon" />
+                    <div className="stat-content">
+                      <div className="stat-value">{posts.length}</div>
+                      <div className="stat-label">Toplam Post</div>
+                    </div>
+                  </div>
+                  <div className="stat-item">
+                    <MapPin className="stat-icon" />
+                    <div className="stat-content">
+                      <div className="stat-value">{countries.length}</div>
+                      <div className="stat-label">Ülke</div>
+                    </div>
+                  </div>
+                  <div className="stat-item">
+                    <Hash className="stat-icon" />
+                    <div className="stat-content">
+                      <div className="stat-value">{hashtags.length}</div>
+                      <div className="stat-label">Hashtag</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Top Countries */}
+          <Card className="top-countries">
+            <CardHeader>
+              <CardTitle className="panel-title">
+                <TrendingUp className="panel-icon" />
+                En Aktif Ülkeler
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="country-list">
+                {Object.entries(countryStats)
+                  .sort(([,a], [,b]) => b - a)
+                  .slice(0, 5)
+                  .map(([country, count]) => (
+                    <div key={country} className="country-item">
+                      <span className="country-name">{country}</span>
+                      <Badge variant="secondary">{count}</Badge>
+                    </div>
+                  ))
+                }
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Center - Map */}
+        <div className="map-container">
+          <div ref={mapRef} className="world-map"></div>
+          <div className="map-overlay">
+            <div className="map-legend">
+              <div className="legend-item">
+                <div className="legend-marker sentiment-positive"></div>
+                <span>Pozitif</span>
+              </div>
+              <div className="legend-item">
+                <div className="legend-marker sentiment-negative"></div>
+                <span>Negatif</span>
+              </div>
+              <div className="legend-item">
+                <div className="legend-marker sentiment-neutral"></div>
+                <span>Nötr</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Sidebar - Posts Feed */}
+        <div className="sidebar-right">
+          <Card className="posts-feed">
+            <CardHeader>
+              <CardTitle className="panel-title">
+                <MessageSquare className="panel-icon" />
+                Canlı Post Akışı
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="posts-list">
+                {posts.slice(0, 20).map(post => {
+                  const country = countries.find(c => c.id === post.country_id);
+                  const hashtag = hashtags.find(h => h.id === post.hashtag_id);
+                  
+                  return (
+                    <div key={post.id} className="post-item">
+                      <div className="post-header">
+                        <div className="post-user">
+                          <Users className="user-icon" />
+                          <span className="username">@{post.username}</span>
+                        </div>
+                        <div className="post-meta">
+                          <span className="post-country">{country?.country_name}</span>
+                          <span className="post-time">
+                            {new Date(post.date).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="post-content">
+                        {post.post_content}
+                      </div>
+                      <div className="post-footer">
+                        {hashtag && (
+                          <Badge variant="outline" className="hashtag-badge">
+                            {hashtag.hashtag}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
