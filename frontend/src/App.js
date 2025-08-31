@@ -40,6 +40,9 @@ function App() {
   const mapInstance = useRef(null);
   const wsRef = useRef(null);
   const markersRef = useRef({});
+  const flyingBirdsRef = useRef({});
+  const speechBubblesRef = useRef({});
+  const timelineIntervalRef = useRef(null);
 
   // Initialize map
   useEffect(() => {
