@@ -312,7 +312,7 @@ body {
   color: #e2e8f0;
 }
 
-/* Map Container */
+/* Map Container - Cyber Eye */
 .map-container {
   position: relative;
   background: rgba(10, 10, 10, 0.9);
@@ -327,6 +327,21 @@ body {
   animation: cyber-border 4s infinite;
 }
 
+.map-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: 
+    radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 255, 255, 0.1) 41%, rgba(0, 255, 255, 0.1) 42%, transparent 43%),
+    radial-gradient(circle at 50% 50%, transparent 60%, rgba(255, 0, 255, 0.05) 61%, rgba(255, 0, 255, 0.05) 62%, transparent 63%);
+  pointer-events: none;
+  z-index: 10;
+  animation: cyber-eye-scan 6s infinite;
+}
+
 @keyframes cyber-border {
   0%, 100% {
     box-shadow: 
@@ -337,6 +352,17 @@ body {
     box-shadow: 
       0 0 50px rgba(255, 0, 255, 0.2),
       inset 0 0 50px rgba(255, 0, 255, 0.1);
+  }
+}
+
+@keyframes cyber-eye-scan {
+  0%, 100% {
+    transform: rotate(0deg);
+    opacity: 0.3;
+  }
+  50% {
+    transform: rotate(180deg);
+    opacity: 0.6;
   }
 }
 
