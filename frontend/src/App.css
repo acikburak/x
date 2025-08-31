@@ -428,7 +428,7 @@ body {
   color: #3b82f6;
 }
 
-/* Custom Marker Styles */
+/* Cyber Eye Marker Styles */
 .custom-marker {
   background: transparent;
   border: none;
@@ -437,61 +437,149 @@ body {
 .marker-container {
   position: relative;
   transform-origin: center bottom;
+  animation: cyber-drop 1s ease-out;
 }
 
 .marker-pin {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: all 0.3s ease;
+  border: 2px solid;
+  backdrop-filter: blur(10px);
 }
 
 .marker-pin:hover {
-  transform: scale(1.1);
+  transform: scale(1.2);
+  filter: brightness(1.5);
 }
 
 .marker-pin.sentiment-positive {
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.8), rgba(5, 150, 105, 0.4));
+  border-color: #10b981;
+  box-shadow: 0 0 20px #10b981, 0 0 40px rgba(16, 185, 129, 0.3);
 }
 
 .marker-pin.sentiment-negative {
-  background: linear-gradient(135deg, #ef4444, #dc2626);
+  background: radial-gradient(circle, rgba(239, 68, 68, 0.8), rgba(220, 38, 38, 0.4));
+  border-color: #ef4444;
+  box-shadow: 0 0 20px #ef4444, 0 0 40px rgba(239, 68, 68, 0.3);
 }
 
 .marker-pin.sentiment-neutral {
-  background: linear-gradient(135deg, #6b7280, #4b5563);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.8), rgba(79, 70, 229, 0.4));
+  border-color: #6366f1;
+  box-shadow: 0 0 20px #6366f1, 0 0 40px rgba(99, 102, 241, 0.3);
+}
+
+.marker-core {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 10px white;
+  animation: core-pulse 2s infinite;
+}
+
+.marker-glow {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  right: -10px;
+  bottom: -10px;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0.3;
+  animation: glow-pulse 3s infinite;
 }
 
 .marker-pulse {
   position: absolute;
-  top: -5px;
-  left: -5px;
-  right: -5px;
-  bottom: -5px;
+  top: -15px;
+  left: -15px;
+  right: -15px;
+  bottom: -15px;
   border-radius: 50%;
-  background: inherit;
-  opacity: 0.3;
-  animation: marker-pulse 2s infinite;
+  border: 2px solid;
+  border-color: inherit;
+  opacity: 0.6;
+  animation: pulse-ring 2s infinite;
 }
 
-@keyframes marker-pulse {
+.marker-beam {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 100px;
+  background: linear-gradient(to bottom, rgba(99, 102, 241, 0.8), transparent);
+  opacity: 0.7;
+  animation: beam-scan 4s infinite;
+}
+
+/* Cyber Animations */
+@keyframes cyber-drop {
   0% {
-    transform: scale(0.8);
-    opacity: 0.6;
+    transform: translateY(-100px) scale(0.5);
+    opacity: 0;
   }
   50% {
-    transform: scale(1.2);
-    opacity: 0.3;
+    transform: translateY(10px) scale(1.1);
+    opacity: 0.8;
   }
   100% {
-    transform: scale(1.4);
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes core-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2);
     opacity: 0;
+  }
+}
+
+@keyframes beam-scan {
+  0%, 100% {
+    opacity: 0.3;
+    height: 50px;
+  }
+  50% {
+    opacity: 0.8;
+    height: 150px;
   }
 }
 
