@@ -149,18 +149,21 @@ function App() {
     const customIcon = L.divIcon({
       className: 'custom-marker',
       html: `
-        <div class="marker-container animate-bounce">
+        <div class="marker-container animate-cyber-drop">
           <div class="marker-pin ${iconColor}">
             <div class="marker-pulse"></div>
+            <div class="marker-glow"></div>
+            <div class="marker-core"></div>
           </div>
+          <div class="marker-beam"></div>
           <div class="marker-content">
             <div class="username">@${post.username}</div>
             <div class="hashtag">${hashtag?.hashtag || ''}</div>
           </div>
         </div>
       `,
-      iconSize: [40, 40],
-      iconAnchor: [20, 40]
+      iconSize: [50, 50],
+      iconAnchor: [25, 50]
     });
 
     const marker = L.marker([latitude, longitude], { icon: customIcon })
