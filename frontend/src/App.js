@@ -133,6 +133,69 @@ function App() {
   const disconnectWebSocket = () => {
     if (wsRef.current) {
       wsRef.current.close();
+  // Timeline playback effect
+  useEffect(() => {
+    if (timelineMode && isPlaying && timelinePosts.length > 0) {
+      timelineIntervalRef.current = setInterval(() => {
+        setCurrentTime(prev => {
+          const next = prev + 1;
+          if (next >= maxTime) {
+            setIsPlaying(false);
+            return maxTime;
+          }
+          
+          // Play post at current time
+          const postToPlay = timelinePosts[next];
+          if (postToPlay) {
+            const country = countries.find(c => c.id === postToPlay.country_id);
+            const targetCountry = postToPlay.target_country_id ? 
+              countries.find(c => c.id === postToPlay.target_country_id) : null;
+            const hashtag = hashtags.find(h => h.id === postToPlay.hashtag_id);
+            
+            if (country) {
+              if (targetCountry) {
+                addFlyingBird(postToPlay, country, targetCountry, hashtag);
+              } else {
+                addAnimatedMarker(postToPlay, country, hashtag);
+              }
+            }
+          }
+          
+          return next;
+        });
+      }, 1000 / playbackSpeed);
+    } else {
+      if (timelineIntervalRef.current) {
+        clearInterval(timelineIntervalRef.current);
+        timelineIntervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (timelineIntervalRef.current) {
+        clearInterval(timelineIntervalRef.current);
+      }
+    };
+  }, [timelineMode, isPlaying, playbackSpeed, timelinePosts, countries, hashtags, maxTime]);
+
+  // Clear map when switching modes
+  useEffect(() => {
+    if (timelineMode && !realtimeEnabled) {
+      // Clear existing markers when entering timeline mode
+      Object.values(markersRef.current).forEach(marker => {
+        mapInstance.current?.removeLayer(marker);
+      });
+      Object.values(flyingBirdsRef.current).forEach(bird => {
+        mapInstance.current?.removeLayer(bird);
+      });
+      Object.values(speechBubblesRef.current).forEach(bubble => {
+        mapInstance.current?.removeLayer(bubble);
+      });
+      markersRef.current = {};
+      flyingBirdsRef.current = {};
+      speechBubblesRef.current = {};
+    }
+  }, [timelineMode, realtimeEnabled]);
       wsRef.current = null;
       setIsConnected(false);
     }
