@@ -520,6 +520,75 @@ function App() {
               </div>
             </div>
           </div>
+          
+          {/* Timeline Controls */}
+          <div className="timeline-container">
+            <div className="timeline-controls">
+              <Button
+                onClick={() => setTimelineMode(!timelineMode)}
+                variant={timelineMode ? "default" : "outline"}
+                size="sm"
+              >
+                {timelineMode ? "Canlı Mod" : "Zaman Çubuğu"}
+              </Button>
+              
+              {timelineMode && (
+                <>
+                  <Button
+                    onClick={() => setIsPlaying(!isPlaying)}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {isPlaying ? "⏸️" : "▶️"}
+                  </Button>
+                  
+                  <Button
+                    onClick={() => setCurrentTime(Math.max(0, currentTime - 10))}
+                    variant="outline"
+                    size="sm"
+                  >
+                    ⏪
+                  </Button>
+                  
+                  <Button
+                    onClick={() => setCurrentTime(Math.min(maxTime, currentTime + 10))}
+                    variant="outline"
+                    size="sm"
+                  >
+                    ⏩
+                  </Button>
+                  
+                  <select
+                    value={playbackSpeed}
+                    onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
+                    className="speed-select"
+                  >
+                    <option value={0.5}>0.5x</option>
+                    <option value={1}>1x</option>
+                    <option value={2}>2x</option>
+                    <option value={4}>4x</option>
+                  </select>
+                </>
+              )}
+            </div>
+            
+            {timelineMode && (
+              <div className="timeline-slider">
+                <input
+                  type="range"
+                  min={0}
+                  max={maxTime}
+                  value={currentTime}
+                  onChange={(e) => setCurrentTime(parseInt(e.target.value))}
+                  className="timeline-range"
+                />
+                <div className="timeline-info">
+                  <span>Zaman: {currentTime} / {maxTime}</span>
+                  <span>Hız: {playbackSpeed}x</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right Sidebar - Posts Feed */}
