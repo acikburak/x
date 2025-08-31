@@ -87,6 +87,7 @@ class Post(BaseModel):
     date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     hashtag_id: str
     country_id: str
+    target_country_id: Optional[str] = None  # Hedef ülke
     username: str
     post_content: str
     user_image_url: Optional[str] = None
