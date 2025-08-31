@@ -96,6 +96,7 @@ class Post(BaseModel):
 class PostCreate(BaseModel):
     hashtag_id: str
     country_id: str
+    target_country_id: Optional[str] = None  # Hedef ülke
     username: str
     post_content: str
     user_image_url: Optional[str] = None
