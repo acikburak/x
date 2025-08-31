@@ -128,28 +128,46 @@ class PostSimulator:
         """Rastgele post verisi oluştur"""
         username = random.choice(SAMPLE_USERNAMES)
         post_content = random.choice(SAMPLE_POST_TEMPLATES)
-        country = random.choice(self.countries)
+        source_country = random.choice(self.countries)
+        
+        # %60 olasılıkla hedef ülke ekle (uluslararası post simülasyonu)
+        target_country = None
+        if random.random() < 0.6:
+            # Kaynak ülkeden farklı bir hedef ülke seç
+            other_countries = [c for c in self.countries if c["id"] != source_country["id"]]
+            if other_countries:
+                target_country = random.choice(other_countries)
         
         # Country'ye ait hashtag'ları bul, yoksa rastgele seç
-        country_hashtags = [h for h in self.hashtags if h["country_id"] == country["id"]]
+        country_hashtags = [h for h in self.hashtags if h["country_id"] == source_country["id"]]
         if not country_hashtags:
             country_hashtags = self.hashtags
         
         hashtag = random.choice(country_hashtags) if country_hashtags else {"id": "1", "hashtag": "#general"}
         
+        # Hedef ülke varsa post içeriğini güncelle
+        if target_country:
+            post_content = f"{post_content} 🌍 Greetings to {target_country['country_name']}!"
+        
         # Rastgele sentiment ekle (gerçek uygulamada sentiment analizi yapılacak)
         sentiments = ["Positive", "Negative", "Neutral"]
         sentiment = random.choice(sentiments)
         
-        return {
+        post_data = {
             "hashtag_id": hashtag["id"],
-            "country_id": country["id"],
+            "country_id": source_country["id"],
             "username": username,
             "post_content": post_content,
             "user_image_url": f"https://api.dicebear.com/7.x/avataaars/svg?seed={username}",
             "post_url": f"https://example.com/posts/{random.randint(100000, 999999)}",
             "sentiment": sentiment
         }
+        
+        # Hedef ülke varsa ekle
+        if target_country:
+            post_data["target_country_id"] = target_country["id"]
+        
+        return post_data
     
     async def send_post_to_api(self, post_data: Dict):
         """Post verisini API'ye gönder"""
