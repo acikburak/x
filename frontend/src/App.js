@@ -43,10 +43,11 @@ function App() {
         scrollWheelZoom: true
       });
 
-      // Dark cyber theme map
-      L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
-        attribution: '© Stadia Maps © OpenMapTiles © OpenStreetMap',
-        maxZoom: 20
+      // Dark cyber theme map - CartoDB Dark Matter (free)
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CartoDB',
+        maxZoom: 20,
+        subdomains: ['a', 'b', 'c', 'd']
       }).addTo(mapInstance.current);
 
       // Fix default marker icons
