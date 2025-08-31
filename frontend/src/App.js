@@ -139,14 +139,24 @@ function App() {
   };
 
   const handleNewPost = (data) => {
-    const { post, country, hashtag } = data;
+    const { post, country, target_country, hashtag } = data;
     
     // Add post to state
     setPosts(prevPosts => [post, ...prevPosts.slice(0, 99)]); // Keep only latest 100 posts
     
-    // Add animated marker to map
+    // Add post to timeline posts
+    setTimelinePosts(prevPosts => [post, ...prevPosts]);
+    
+    // Update max time for timeline
+    setMaxTime(prev => prev + 1);
+    
+    // Add flying bird animation if there's a target country
     if (mapInstance.current && country) {
-      addAnimatedMarker(post, country, hashtag);
+      if (target_country) {
+        addFlyingBird(post, country, target_country, hashtag);
+      } else {
+        addAnimatedMarker(post, country, hashtag);
+      }
     }
   };
 
