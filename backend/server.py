@@ -188,11 +188,17 @@ async def create_post(post_data: PostCreate):
     country = await db.countries.find_one({"id": post_obj.country_id})
     hashtag = await db.hashtags.find_one({"id": post_obj.hashtag_id})
     
+    # Get target country info if exists
+    target_country = None
+    if post_obj.target_country_id:
+        target_country = await db.countries.find_one({"id": post_obj.target_country_id})
+    
     # Broadcast to all connected clients
     broadcast_data = {
         "type": "new_post",
         "post": post_obj.dict(),
         "country": country,
+        "target_country": target_country,
         "hashtag": hashtag
     }
     await manager.broadcast(json.dumps(broadcast_data, default=str))
