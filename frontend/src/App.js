@@ -160,6 +160,98 @@ function App() {
     }
   };
 
+  const addFlyingBird = (post, sourceCountry, targetCountry, hashtag) => {
+    if (!mapInstance.current) return;
+
+    const sourceLatLng = [sourceCountry.latitude, sourceCountry.longitude];
+    const targetLatLng = [targetCountry.latitude, targetCountry.longitude];
+    
+    // Create flying bird icon
+    const birdIcon = L.divIcon({
+      className: 'flying-bird',
+      html: '🐦',
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+
+    // Create bird marker
+    const bird = L.marker(sourceLatLng, { icon: birdIcon }).addTo(mapInstance.current);
+    
+    // Calculate flight path and duration
+    const distance = Math.sqrt(
+      Math.pow(targetLatLng[0] - sourceLatLng[0], 2) + 
+      Math.pow(targetLatLng[1] - sourceLatLng[1], 2)
+    );
+    const duration = Math.min(5000, Math.max(2000, distance * 100)); // 2-5 seconds
+    
+    // Animate bird flight
+    let startTime = Date.now();
+    const animateBird = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      
+      if (progress < 1) {
+        const currentLat = sourceLatLng[0] + (targetLatLng[0] - sourceLatLng[0]) * progress;
+        const currentLng = sourceLatLng[1] + (targetLatLng[1] - sourceLatLng[1]) * progress;
+        
+        bird.setLatLng([currentLat, currentLng]);
+        requestAnimationFrame(animateBird);
+      } else {
+        // Bird reached destination - remove bird and show speech bubble
+        mapInstance.current.removeLayer(bird);
+        showSpeechBubble(post, targetCountry, hashtag);
+      }
+    };
+    
+    // Store bird reference
+    flyingBirdsRef.current[post.id] = bird;
+    
+    // Start animation
+    requestAnimationFrame(animateBird);
+  };
+
+  const showSpeechBubble = (post, country, hashtag) => {
+    if (!mapInstance.current) return;
+
+    const { latitude, longitude } = country;
+    
+    // Create speech bubble marker
+    const speechIcon = L.divIcon({
+      className: 'speech-bubble-marker',
+      html: `
+        <div class="speech-bubble">
+          <div class="bubble-content">
+            <div class="bubble-header">
+              <strong>@${post.username}</strong>
+              <span class="bubble-time">${new Date(post.date).toLocaleTimeString()}</span>
+            </div>
+            <div class="bubble-text">${post.post_content}</div>
+            <div class="bubble-meta">
+              <span class="bubble-hashtag">${hashtag?.hashtag || ''}</span>
+            </div>
+          </div>
+          <div class="bubble-tail"></div>
+        </div>
+      `,
+      iconSize: [250, 120],
+      iconAnchor: [125, 120]
+    });
+
+    const speechBubble = L.marker([latitude, longitude], { icon: speechIcon })
+      .addTo(mapInstance.current);
+
+    // Store speech bubble reference
+    speechBubblesRef.current[post.id] = speechBubble;
+
+    // Remove speech bubble after 2 minutes
+    setTimeout(() => {
+      if (speechBubblesRef.current[post.id]) {
+        mapInstance.current.removeLayer(speechBubblesRef.current[post.id]);
+        delete speechBubblesRef.current[post.id];
+      }
+    }, 120000); // 2 minutes
+  };
+
   const addAnimatedMarker = (post, country, hashtag) => {
     if (!mapInstance.current) return;
 
